@@ -129,7 +129,7 @@ func (launchercalc *VirtLauncherCalculator) CalculateUsageByConfig(pod *corev1.P
 
 		overheadResources := corev1.ResourceList{}
 		if memoryOverhead, ok := getMemoryOverheadFromPod(pod); ok && !memoryOverhead.IsZero() {
-			for _, name := range memoryResourcesWithOverhead(vmi) {
+			for _, name := range []corev1.ResourceName{corev1.ResourceMemory, corev1.ResourceRequestsMemory, corev1.ResourceLimitsMemory} {
 				if _, exists := usageWithOverhead[name]; exists {
 					overheadResources[name] = memoryOverhead
 				}
@@ -371,17 +371,6 @@ func createPodWithComputeContainerOnly(pod *corev1.Pod) *corev1.Pod {
 	}
 
 	return computeOnlyPod
-}
-
-// memoryResourcesWithOverhead returns the pod memory resources that KubeVirt added the
-// memory overhead to. With overcommitGuestOverhead, KubeVirt adds the overhead only to the
-// memory limit, unless the VMI uses hugepages, where the memory request is always the overhead.
-func memoryResourcesWithOverhead(vmi *v15.VirtualMachineInstance) []corev1.ResourceName {
-	hugepages := vmi.Spec.Domain.Memory != nil && vmi.Spec.Domain.Memory.Hugepages != nil
-	if vmi.Spec.Domain.Resources.OvercommitGuestOverhead && !hugepages {
-		return []corev1.ResourceName{corev1.ResourceLimitsMemory}
-	}
-	return []corev1.ResourceName{corev1.ResourceMemory, corev1.ResourceRequestsMemory, corev1.ResourceLimitsMemory}
 }
 
 // getMemoryOverheadFromPod reads the memory overhead that virt-controller recorded on the

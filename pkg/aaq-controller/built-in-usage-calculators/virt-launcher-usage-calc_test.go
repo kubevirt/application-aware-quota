@@ -455,99 +455,6 @@ var _ = Describe("Test virt-launcher calculator", func() {
 			},
 			true,
 			false),
-		Entry("GuestEffectiveResources with overcommitGuestOverhead should subtract memory overhead only from limits, since KubeVirt does not add it to requests",
-			[]metav1.Object{NewVmiBuilder().
-				WithName(fakeVmiName).
-				WithNamespace(fakeNs).
-				WithUID(fakeVmiUID).
-				WithNode("node1").
-				WithOvercommitGuestOverhead().
-				Build()},
-			[]metav1.Object{},
-			NewPodBuilder().
-				WithName("pod-overcommit-overhead").
-				WithNamespace(fakeNs).
-				WithOwnerReference(v12.VirtualMachineInstanceGroupVersionKind.Kind, fakeVmiName, fakeVmiUID).
-				WithLabel(v12.AppLabel, launcherLabel).
-				WithAnnotations(v12.MemoryOverheadAnnotationBytes, "1000").
-				WithCreationTimestamp(parseTimeOrDie("2015-04-22T11:49:36Z")).
-				WithNode("node1").
-				WithContainer("compute",
-					v1.ResourceList{v1.ResourceMemory: resource.MustParse("2000"), v1.ResourceCPU: resource.MustParse("2")},
-					v1.ResourceList{v1.ResourceMemory: resource.MustParse("3000"), v1.ResourceCPU: resource.MustParse("2")}).
-				Build(),
-			[]*v1.Pod{NewPodBuilder().
-				WithName("pod-overcommit-overhead").
-				WithNamespace(fakeNs).
-				WithOwnerReference(v12.VirtualMachineInstanceGroupVersionKind.Kind, fakeVmiName, fakeVmiUID).
-				WithLabel(v12.AppLabel, launcherLabel).
-				WithAnnotations(v12.MemoryOverheadAnnotationBytes, "1000").
-				WithCreationTimestamp(parseTimeOrDie("2015-04-22T11:49:36Z")).
-				WithNode("node1").
-				WithContainer("compute",
-					v1.ResourceList{v1.ResourceMemory: resource.MustParse("2000"), v1.ResourceCPU: resource.MustParse("2")},
-					v1.ResourceList{v1.ResourceMemory: resource.MustParse("3000"), v1.ResourceCPU: resource.MustParse("2")}).
-				Build()},
-			v1alpha1.GuestEffectiveResources,
-			v1.ResourceList{
-				v1.ResourcePods:           *(resource.NewQuantity(1, resource.DecimalSI)),
-				"count/pods":              *(resource.NewQuantity(1, resource.DecimalSI)),
-				v1.ResourceMemory:         resource.MustParse("2000"),
-				v1.ResourceCPU:            resource.MustParse("2"),
-				v1.ResourceRequestsMemory: resource.MustParse("2000"),
-				v1.ResourceRequestsCPU:    resource.MustParse("2"),
-				v1.ResourceLimitsMemory:   resource.MustParse("2000"),
-				v1.ResourceLimitsCPU:      resource.MustParse("2"),
-			},
-			true,
-			false),
-		Entry("GuestEffectiveResources with overcommitGuestOverhead and hugepages should still subtract memory overhead from requests, since KubeVirt adds it to requests for hugepages",
-			[]metav1.Object{NewVmiBuilder().
-				WithName(fakeVmiName).
-				WithNamespace(fakeNs).
-				WithUID(fakeVmiUID).
-				WithNode("node1").
-				WithOvercommitGuestOverhead().
-				WithHugepages("2Mi").
-				Build()},
-			[]metav1.Object{},
-			NewPodBuilder().
-				WithName("pod-overcommit-overhead-hugepages").
-				WithNamespace(fakeNs).
-				WithOwnerReference(v12.VirtualMachineInstanceGroupVersionKind.Kind, fakeVmiName, fakeVmiUID).
-				WithLabel(v12.AppLabel, launcherLabel).
-				WithAnnotations(v12.MemoryOverheadAnnotationBytes, "1000").
-				WithCreationTimestamp(parseTimeOrDie("2015-04-22T11:49:36Z")).
-				WithNode("node1").
-				WithContainer("compute",
-					v1.ResourceList{v1.ResourceMemory: resource.MustParse("1000"), v1.ResourceCPU: resource.MustParse("2")},
-					v1.ResourceList{v1.ResourceMemory: resource.MustParse("1000"), v1.ResourceCPU: resource.MustParse("2")}).
-				Build(),
-			[]*v1.Pod{NewPodBuilder().
-				WithName("pod-overcommit-overhead-hugepages").
-				WithNamespace(fakeNs).
-				WithOwnerReference(v12.VirtualMachineInstanceGroupVersionKind.Kind, fakeVmiName, fakeVmiUID).
-				WithLabel(v12.AppLabel, launcherLabel).
-				WithAnnotations(v12.MemoryOverheadAnnotationBytes, "1000").
-				WithCreationTimestamp(parseTimeOrDie("2015-04-22T11:49:36Z")).
-				WithNode("node1").
-				WithContainer("compute",
-					v1.ResourceList{v1.ResourceMemory: resource.MustParse("1000"), v1.ResourceCPU: resource.MustParse("2")},
-					v1.ResourceList{v1.ResourceMemory: resource.MustParse("1000"), v1.ResourceCPU: resource.MustParse("2")}).
-				Build()},
-			v1alpha1.GuestEffectiveResources,
-			v1.ResourceList{
-				v1.ResourcePods:           *(resource.NewQuantity(1, resource.DecimalSI)),
-				"count/pods":              *(resource.NewQuantity(1, resource.DecimalSI)),
-				v1.ResourceMemory:         resource.MustParse("0"),
-				v1.ResourceCPU:            resource.MustParse("2"),
-				v1.ResourceRequestsMemory: resource.MustParse("0"),
-				v1.ResourceRequestsCPU:    resource.MustParse("2"),
-				v1.ResourceLimitsMemory:   resource.MustParse("0"),
-				v1.ResourceLimitsCPU:      resource.MustParse("2"),
-			},
-			true,
-			false),
 	)
 })
 
@@ -641,19 +548,6 @@ func (b *VmiBuilder) WithNode(nodeName string) *VmiBuilder {
 
 func (b *VmiBuilder) WithUID(uid string) *VmiBuilder {
 	b.vmi.ObjectMeta.UID = types.UID(uid)
-	return b
-}
-
-func (b *VmiBuilder) WithOvercommitGuestOverhead() *VmiBuilder {
-	b.vmi.Spec.Domain.Resources.OvercommitGuestOverhead = true
-	return b
-}
-
-func (b *VmiBuilder) WithHugepages(pageSize string) *VmiBuilder {
-	if b.vmi.Spec.Domain.Memory == nil {
-		b.vmi.Spec.Domain.Memory = &v12.Memory{}
-	}
-	b.vmi.Spec.Domain.Memory.Hugepages = &v12.Hugepages{PageSize: pageSize}
 	return b
 }
 
