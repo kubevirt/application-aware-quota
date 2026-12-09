@@ -19,7 +19,6 @@ import (
 	aaq_evaluator "kubevirt.io/application-aware-quota/pkg/aaq-controller/aaq-evaluator"
 	"kubevirt.io/application-aware-quota/pkg/client"
 	"kubevirt.io/application-aware-quota/pkg/generated/aaq/clientset/versioned/fake"
-	"kubevirt.io/application-aware-quota/pkg/generated/aaq/informers/externalversions"
 	testsutils "kubevirt.io/application-aware-quota/pkg/tests-utils"
 	"kubevirt.io/application-aware-quota/pkg/util"
 	"kubevirt.io/application-aware-quota/staging/src/kubevirt.io/application-aware-quota-api/pkg/apis/core/v1alpha1"
@@ -334,16 +333,18 @@ var _ = Describe("Test aaq-gate-controller", func() {
 })
 
 func setupAAQGateController(clientSet client.AAQClient, podInformer cache.SharedIndexInformer, arqInformer cache.SharedIndexInformer, aaqjcInformer cache.SharedIndexInformer, nsLister testsutils.FakeNamespaceLister, recorder *record.FakeRecorder) *AaqGateController {
-	informerFactory := externalversions.NewSharedInformerFactory(fake.NewSimpleClientset(), 0)
+	var aaqInformers []cache.SharedIndexInformer
 	kubeInformerFactory := informers.NewSharedInformerFactory(k8sfake.NewSimpleClientset(), 0)
 	if podInformer == nil {
 		podInformer = kubeInformerFactory.Core().V1().Pods().Informer()
 	}
 	if arqInformer == nil {
-		arqInformer = informerFactory.Aaq().V1alpha1().ApplicationAwareResourceQuotas().Informer()
+		arqInformer = testsutils.NewARQInformer(fake.NewSimpleClientset())
+		aaqInformers = append(aaqInformers, arqInformer)
 	}
 	if aaqjcInformer == nil {
-		aaqjcInformer = informerFactory.Aaq().V1alpha1().AAQJobQueueConfigs().Informer()
+		aaqjcInformer = testsutils.NewAAQJobQueueConfigInformer(fake.NewSimpleClientset())
+		aaqInformers = append(aaqInformers, aaqjcInformer)
 	}
 	stop := make(chan struct{})
 	qc := NewAaqGateController(clientSet,
@@ -359,7 +360,9 @@ func setupAAQGateController(clientSet client.AAQClient, podInformer cache.Shared
 		false,
 		stop,
 	)
-	informerFactory.Start(stop)
+	for _, inf := range aaqInformers {
+		go inf.Run(stop)
+	}
 	kubeInformerFactory.Start(stop)
 	return qc
 }
