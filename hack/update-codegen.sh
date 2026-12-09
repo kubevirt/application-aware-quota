@@ -32,8 +32,6 @@ OPENAPI_PKG=${OPENAPI_PKG:-$(
 
 (GOPROXY=off go install ${CODEGEN_PKG}/cmd/deepcopy-gen)
 (GOPROXY=off go install ${CODEGEN_PKG}/cmd/client-gen)
-(GOPROXY=off go install ${CODEGEN_PKG}/cmd/informer-gen)
-(GOPROXY=off go install ${CODEGEN_PKG}/cmd/lister-gen)
 
 find "${SCRIPT_ROOT}/pkg/" -name "*generated*.go" -exec rm {} -f \;
 find "${SCRIPT_ROOT}/staging/src/kubevirt.io/application-aware-quota-api/" -name "*generated*.go" -exec rm {} -f \;
@@ -49,8 +47,6 @@ mkdir "${SCRIPT_ROOT}/pkg/generated/cluster-resource-quota/clientset"
 
 mkdir "${SCRIPT_ROOT}/pkg/generated/aaq"
 mkdir "${SCRIPT_ROOT}/pkg/generated/aaq/clientset"
-mkdir "${SCRIPT_ROOT}/pkg/generated/aaq/informers"
-mkdir "${SCRIPT_ROOT}/pkg/generated/aaq/listers"
 
 deepcopy-gen \
 	--output-file zz_generated.deepcopy.go \
@@ -84,22 +80,6 @@ client-gen \
 	--apply-configuration-package '' \
 	--go-header-file "${SCRIPT_ROOT}/hack/custom-boilerplate.go.txt" \
     --input /quota/v1
-
-
-lister-gen \
-	--output-dir "${SCRIPT_ROOT}/pkg/generated/aaq/listers" \
-    --output-pkg kubevirt.io/application-aware-quota/pkg/generated/aaq/listers \
-	--go-header-file "${SCRIPT_ROOT}/hack/custom-boilerplate.go.txt" \
-    kubevirt.io/application-aware-quota/staging/src/kubevirt.io/application-aware-quota-api/pkg/apis/core/v1alpha1
-
-informer-gen \
-	--versioned-clientset-package kubevirt.io/application-aware-quota/pkg/generated/aaq/clientset/versioned \
-	--listers-package kubevirt.io/application-aware-quota/pkg/generated/aaq/listers \
-	--output-dir "${SCRIPT_ROOT}/pkg/generated/aaq/informers" \
-    --output-pkg kubevirt.io/application-aware-quota/pkg/generated/aaq/informers \
-	--go-header-file "${SCRIPT_ROOT}/hack/custom-boilerplate.go.txt" \
-    kubevirt.io/application-aware-quota/staging/src/kubevirt.io/application-aware-quota-api/pkg/apis/core/v1alpha1
-
 
 
 
