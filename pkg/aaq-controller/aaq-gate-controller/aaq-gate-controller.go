@@ -13,6 +13,7 @@ import (
 	k8sadmission "k8s.io/apiserver/pkg/admission"
 	resourcequota2 "k8s.io/apiserver/pkg/admission/plugin/resourcequota"
 	"k8s.io/apiserver/pkg/admission/plugin/resourcequota/apis/resourcequota"
+	"k8s.io/client-go/listers"
 	v12 "k8s.io/client-go/listers/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
@@ -23,7 +24,6 @@ import (
 	aaq_evaluator "kubevirt.io/application-aware-quota/pkg/aaq-controller/aaq-evaluator"
 	"kubevirt.io/application-aware-quota/pkg/aaq-controller/additional-cluster-quota-controllers/clusterquotamapping"
 	"kubevirt.io/application-aware-quota/pkg/client"
-	"kubevirt.io/application-aware-quota/pkg/generated/aaq/listers/core/v1alpha1"
 	"kubevirt.io/application-aware-quota/pkg/util"
 	v1alpha12 "kubevirt.io/application-aware-quota/staging/src/kubevirt.io/application-aware-quota-api/pkg/apis/core/v1alpha1"
 	"time"
@@ -54,7 +54,7 @@ type AaqGateController struct {
 	aaqCli              client.AAQClient
 	aaqEvaluator        *aaq_evaluator.AaqEvaluator
 	clusterQuotaEnabled bool
-	clusterQuotaLister  v1alpha1.ApplicationAwareClusterResourceQuotaLister
+	clusterQuotaLister  listers.ResourceIndexer[*v1alpha12.ApplicationAwareClusterResourceQuota]
 	namespaceLister     v12.NamespaceLister
 	clusterQuotaMapper  clusterquotamapping.ClusterQuotaMapper
 	recorder            record.EventRecorder
@@ -67,7 +67,7 @@ func NewAaqGateController(aaqCli client.AAQClient,
 	aaqjqcInformer cache.SharedIndexInformer,
 	acrqInformer cache.SharedIndexInformer,
 	evalRegistry *aaq_evaluator.AaqEvaluatorRegistry,
-	clusterQuotaLister v1alpha1.ApplicationAwareClusterResourceQuotaLister,
+	clusterQuotaLister listers.ResourceIndexer[*v1alpha12.ApplicationAwareClusterResourceQuota],
 	namespaceLister v12.NamespaceLister,
 	clusterQuotaMapper clusterquotamapping.ClusterQuotaMapper,
 	recorder record.EventRecorder,

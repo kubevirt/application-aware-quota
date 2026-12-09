@@ -13,6 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/informers"
 	k8sfake "k8s.io/client-go/kubernetes/fake"
+	"k8s.io/client-go/listers"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	aaq_evaluator "kubevirt.io/application-aware-quota/pkg/aaq-controller/aaq-evaluator"
@@ -351,7 +352,7 @@ func setupAAQGateController(clientSet client.AAQClient, podInformer cache.Shared
 		aaqjcInformer,
 		nil,
 		aaq_evaluator.GetAaqEvaluatorsRegistry(),
-		nil,
+		listers.ResourceIndexer[*v1alpha1.ApplicationAwareClusterResourceQuota]{},
 		nsLister,
 		nil,
 		recorder,

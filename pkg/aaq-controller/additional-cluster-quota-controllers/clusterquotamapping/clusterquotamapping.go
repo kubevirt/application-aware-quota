@@ -2,7 +2,7 @@ package clusterquotamapping
 
 import (
 	"fmt"
-	"kubevirt.io/application-aware-quota/pkg/generated/aaq/listers/core/v1alpha1"
+	"k8s.io/client-go/listers"
 	v1alpha12 "kubevirt.io/application-aware-quota/staging/src/kubevirt.io/application-aware-quota-api/pkg/apis/core/v1alpha1"
 	"time"
 
@@ -71,7 +71,7 @@ func newClusterQuotaMappingController(namespaceInformer cache.SharedIndexInforme
 		DeleteFunc: c.deleteQuota,
 	})
 
-	c.quotaLister = v1alpha1.NewApplicationAwareClusterResourceQuotaLister(quotaInformer.GetIndexer())
+	c.quotaLister = listers.New[*v1alpha12.ApplicationAwareClusterResourceQuota](quotaInformer.GetIndexer(), v1alpha12.Resource("applicationawareclusterresourcequota"))
 	c.quotasSynced = quotaInformer.HasSynced
 
 	return c
@@ -83,7 +83,7 @@ type ClusterQuotaMappingController struct {
 	namespacesSynced func() bool
 
 	quotaQueue   workqueue.RateLimitingInterface
-	quotaLister  v1alpha1.ApplicationAwareClusterResourceQuotaLister
+	quotaLister  listers.ResourceIndexer[*v1alpha12.ApplicationAwareClusterResourceQuota]
 	quotasSynced func() bool
 
 	clusterQuotaMapper *clusterQuotaMapper
