@@ -20,7 +20,6 @@ import (
 	rq_controller "kubevirt.io/application-aware-quota/pkg/aaq-controller/rq-controller"
 	"kubevirt.io/application-aware-quota/pkg/client"
 	"kubevirt.io/application-aware-quota/pkg/generated/aaq/clientset/versioned/fake"
-	"kubevirt.io/application-aware-quota/pkg/generated/aaq/informers/externalversions"
 	testsutils "kubevirt.io/application-aware-quota/pkg/tests-utils"
 	"kubevirt.io/application-aware-quota/staging/src/kubevirt.io/application-aware-quota-api/pkg/apis/core/v1alpha1"
 )
@@ -800,7 +799,8 @@ func (errorLister) ByNamespace(namespace string) cache.GenericNamespaceLister {
 }
 
 func setupQuotaController(clientSet client.AAQClient, podInformer cache.SharedIndexInformer, rqInformer cache.SharedIndexInformer, nsLister testsutils.FakeNamespaceLister, aaqjqcInformer cache.SharedIndexInformer) *ArqController {
-	informerFactory := externalversions.NewSharedInformerFactory(fake.NewSimpleClientset(), 0)
+	arqInformer := testsutils.NewARQInformer(fake.NewSimpleClientset())
+	aaqInformers := []cache.SharedIndexInformer{arqInformer}
 	kubeInformerFactory := informers.NewSharedInformerFactory(k8sfake.NewSimpleClientset(), 0)
 	if podInformer == nil {
 		podInformer = kubeInformerFactory.Core().V1().Pods().Informer()
@@ -809,19 +809,22 @@ func setupQuotaController(clientSet client.AAQClient, podInformer cache.SharedIn
 		rqInformer = kubeInformerFactory.Core().V1().ResourceQuotas().Informer()
 	}
 	if aaqjqcInformer == nil {
-		aaqjqcInformer = informerFactory.Aaq().V1alpha1().AAQJobQueueConfigs().Informer()
+		aaqjqcInformer = testsutils.NewAAQJobQueueConfigInformer(fake.NewSimpleClientset())
+		aaqInformers = append(aaqInformers, aaqjqcInformer)
 	}
 	stop := make(chan struct{})
 	qc := NewArqController(clientSet,
 		podInformer,
-		informerFactory.Aaq().V1alpha1().ApplicationAwareResourceQuotas().Informer(),
+		arqInformer,
 		rqInformer,
 		aaqjqcInformer,
 		aaq_evaluator.GetAaqEvaluatorsRegistry(),
 		nsLister,
 		stop,
 	)
-	informerFactory.Start(stop)
+	for _, inf := range aaqInformers {
+		go inf.Run(stop)
+	}
 	kubeInformerFactory.Start(stop)
 	return qc
 }

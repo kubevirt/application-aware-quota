@@ -16,7 +16,6 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"kubevirt.io/application-aware-quota/pkg/client"
 	"kubevirt.io/application-aware-quota/pkg/generated/aaq/clientset/versioned/fake"
-	"kubevirt.io/application-aware-quota/pkg/generated/aaq/informers/externalversions"
 	testsutils "kubevirt.io/application-aware-quota/pkg/tests-utils"
 	"kubevirt.io/application-aware-quota/pkg/util"
 	"kubevirt.io/application-aware-quota/staging/src/kubevirt.io/application-aware-quota-api/pkg/apis/core/v1alpha1"
@@ -135,11 +134,12 @@ var _ = Describe("Test rq-controller", func() {
 })
 
 func setupRQController(clientSet client.AAQClient, arqInformer cache.SharedIndexInformer, rqInformer cache.SharedIndexInformer, nsLister v1.NamespaceLister) *RQController {
-	informerFactory := externalversions.NewSharedInformerFactory(fake.NewSimpleClientset(), 0)
+	var aaqInformers []cache.SharedIndexInformer
 	kubeInformerFactory := informers.NewSharedInformerFactory(k8sfake.NewSimpleClientset(), 0)
 
 	if arqInformer == nil {
-		arqInformer = informerFactory.Aaq().V1alpha1().ApplicationAwareResourceQuotas().Informer()
+		arqInformer = testsutils.NewARQInformer(fake.NewSimpleClientset())
+		aaqInformers = append(aaqInformers, arqInformer)
 	}
 	if rqInformer == nil {
 		rqInformer = kubeInformerFactory.Core().V1().ResourceQuotas().Informer()
@@ -152,7 +152,9 @@ func setupRQController(clientSet client.AAQClient, arqInformer cache.SharedIndex
 		nsLister,
 		stop,
 	)
-	informerFactory.Start(stop)
+	for _, inf := range aaqInformers {
+		go inf.Run(stop)
+	}
 	kubeInformerFactory.Start(stop)
 	return qc
 }

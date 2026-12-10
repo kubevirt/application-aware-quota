@@ -30,6 +30,7 @@ import (
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/scheme"
 	v14 "k8s.io/client-go/kubernetes/typed/core/v1"
+	"k8s.io/client-go/listers"
 	v12 "k8s.io/client-go/listers/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/leaderelection"
@@ -48,7 +49,6 @@ import (
 	rq_controller "kubevirt.io/application-aware-quota/pkg/aaq-controller/rq-controller"
 	"kubevirt.io/application-aware-quota/pkg/certificates/bootstrap"
 	"kubevirt.io/application-aware-quota/pkg/client"
-	"kubevirt.io/application-aware-quota/pkg/generated/aaq/listers/core/v1alpha1"
 	"kubevirt.io/application-aware-quota/pkg/informers"
 	metrics "kubevirt.io/application-aware-quota/pkg/monitoring/metrics/aaq-controller"
 	tlscryptowatch "kubevirt.io/application-aware-quota/pkg/tls-crypto-watch"
@@ -166,7 +166,7 @@ func Execute() {
 	app.calcRegistry = evaluatorsRegistry
 	namespaceLister := v12.NewNamespaceLister(app.nsInformer.GetIndexer())
 
-	var clusterQuotaLister v1alpha1.ApplicationAwareClusterResourceQuotaLister
+	var clusterQuotaLister listers.ResourceIndexer[*v1alpha12.ApplicationAwareClusterResourceQuota]
 	var clusterQuotaMapper clusterquotamapping.ClusterQuotaMapper
 
 	if app.enableClusterQuota {
@@ -180,7 +180,7 @@ func Execute() {
 		app.initClusterQuotaMappingController(stop)
 		app.initAcrqController(stop, app.clusterQuotaMappingController.GetClusterQuotaMapper(), namespaceLister)
 		app.clusterQuotaMappingController.GetClusterQuotaMapper().AddListener(app.acrqController)
-		clusterQuotaLister = v1alpha1.NewApplicationAwareClusterResourceQuotaLister(app.acrqInformer.GetIndexer())
+		clusterQuotaLister = listers.New[*v1alpha12.ApplicationAwareClusterResourceQuota](app.acrqInformer.GetIndexer(), v1alpha12.Resource("applicationawareclusterresourcequota"))
 		clusterQuotaMapper = app.clusterQuotaMappingController.GetClusterQuotaMapper()
 	}
 
@@ -276,7 +276,7 @@ func (mca *AaqControllerApp) initClusterQuotaMappingController(stop <-chan struc
 }
 
 func (mca *AaqControllerApp) initAaqGateController(stop <-chan struct{},
-	clusterQuotaLister v1alpha1.ApplicationAwareClusterResourceQuotaLister,
+	clusterQuotaLister listers.ResourceIndexer[*v1alpha12.ApplicationAwareClusterResourceQuota],
 	namespaceLister v12.NamespaceLister,
 	clusterQuotaMapper clusterquotamapping.ClusterQuotaMapper,
 ) {
