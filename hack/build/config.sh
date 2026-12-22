@@ -22,7 +22,7 @@ VERBOSITY=${VERBOSITY:-1}
 PULL_POLICY=${PULL_POLICY:-Always}
 AAQ_NAMESPACE=${AAQ_NAMESPACE:-aaq}
 CR_NAME=${CR_NAME:-aaq}
-BUILD_ARCHES=${BUILD_ARCHES:-amd64 arm64 s390x}
+BUILD_ARCHES=${BUILD_ARCHES:-amd64 arm64 s390x ppc64le}
 
 # update this whenever new builder tag is created
 BUILDER_IMAGE=${BUILDER_IMAGE:-quay.io/kubevirt/kubevirt-aaq-bazel-builder:2611120931-dee392a7}
