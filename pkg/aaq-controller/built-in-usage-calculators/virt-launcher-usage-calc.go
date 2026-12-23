@@ -64,7 +64,8 @@ func (launchercalc *VirtLauncherCalculator) PodUsageFunc(pod *corev1.Pod, existi
 		return corev1.ResourceList{}, err, true
 	}
 
-	if pod.Name == sourcePod.Name {
+	// sourcePod is nil when no unfinished launcher pod is left on the node of the VMI
+	if sourcePod != nil && pod.Name == sourcePod.Name {
 		return sourceResources, nil, true
 	} else if targetPod != nil && pod.Name == targetPod.Name {
 		targetResources, err := launchercalc.calculateTargetUsageByConfig(pod, vmi)
